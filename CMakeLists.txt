@@ -24,4 +24,5 @@ PUBLIC
         JPEGParser.h
         HuffmanDecoder.h
         utils.h
+        IDCT.h
 )

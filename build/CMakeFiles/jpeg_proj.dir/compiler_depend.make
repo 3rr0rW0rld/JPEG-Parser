@@ -600,6 +600,7 @@ CMakeFiles/jpeg_proj.dir/JPEGParser.cpp.o: /home/error_world/Documents/Code/JPEG
   /home/error_world/Documents/Code/JPEG/ByteFileReader.h \
   /home/error_world/Documents/Code/JPEG/HuffmanDecoder.h \
   /home/error_world/Documents/Code/JPEG/JPEGParser.h \
+  /home/error_world/Documents/Code/JPEG/utils.h \
   /usr/include/alloca.h \
   /usr/include/asm-generic/bitsperlong.h \
   /usr/include/asm-generic/errno-base.h \

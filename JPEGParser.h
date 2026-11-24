@@ -68,6 +68,8 @@ private:
     std::array<std::vector<ByteArray>, 4> dequantizedMcus {};
 
 
+    std::array<int, 4> previousDCCoefficients {0, 0, 0, 0};
+
 public:
     JPEGParser(std::string_view filePathName);
     ~JPEGParser() = default;
@@ -80,6 +82,7 @@ public:
     void parseQuantizationTable();
 
     void parseScan();
+    void dequantize();
 
     void skipSegment();
 
@@ -95,7 +98,6 @@ public:
 
     ByteFileReader& getReader() {return reader;}
 
-    ByteArray getBlock(int acId, int dcId, int prevDCCoeff);
+    ByteArray getBlock(int componentId);
 
-    void dequantize();
 };

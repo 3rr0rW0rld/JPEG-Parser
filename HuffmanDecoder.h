@@ -17,6 +17,7 @@ struct HuffmanTable {
 struct HuffmanNode {
     byte value {};
     int nbOccurrences {};
+    bool hasAnyCodes {true};
 
     std::unique_ptr<HuffmanNode> left{nullptr};
     std::unique_ptr<HuffmanNode> right{nullptr};

@@ -1,4 +1,5 @@
 #include "JPEGParser.h"
+#include "utils.h"
 
 #include <print>
 
@@ -120,6 +121,7 @@ void JPEGParser::parseStartOfFrameHeader(){
 
         colorComponentSpecs[id].quantizationTableIndex = reader.readByte();
     }
+    std::println("Sample precision: {} bits", samplePrecision);
     
 }
 
@@ -133,8 +135,11 @@ HuffmanDecoder& JPEGParser::getHuffmanDecoder(bool isAC, int id){
     return huffmanDecoders[0];
 }
 
-ByteArray JPEGParser::getBlock(int acId, int dcId, int prevDCCoeff=0){
+ByteArray JPEGParser::getBlock(int componentId){
     ByteArray block {};
+
+    int dcId {getComponentSpec(componentId).dcEntropyCodingSelector};
+    int acId {getComponentSpec(componentId).acEntropyCodingSelector};
 
     HuffmanDecoder& dcDecoder {getHuffmanDecoder(false, dcId)};
     HuffmanDecoder& acDecoder {getHuffmanDecoder(true, acId)};
@@ -144,39 +149,83 @@ ByteArray JPEGParser::getBlock(int acId, int dcId, int prevDCCoeff=0){
         dcDecoder.findCode(bit);
     }
     
-    block.append(dcDecoder.getCode()+prevDCCoeff);
+    byte category {dcDecoder.getCode()};
+
+    int dcCoefficient {0};
+    if (category > 0){
+        bool isNegative {reader.readBit() == 0};
+        int residue {reader.readBits(category - 1)};
+        std::println("Negative: {}, Resiude: {}", isNegative, residue);
+
+        dcCoefficient = (1 << (category-1)) + residue;
+        if (isNegative){
+            dcCoefficient *= -1;
+        }
+    }
+
+    dcCoefficient += previousDCCoefficients[componentId-1];
+
+    std::println("AC={} DC={}", acId, dcId);
+    std::println("DC: {}", dcCoefficient);
+    std::println("Category: {}", category);
+    std::println();
+    block.append(dcCoefficient);
+    previousDCCoefficients[componentId-1] = dcCoefficient;
+
 
     while (block.size() < 64){
 
+        int encodedCode {};
+        int length {};
+
         while (!(acDecoder.hasReachedCode())){
+
+            // Byte stuffing
+            if (reader.endOfByte() && reader.getCurrentByte() == 0xFF){
+                reader.readByte();
+            }
+
             bool bit {reader.readBit()};
+            encodedCode <<= 1;
+            encodedCode |= bit;
+            ++length;
             acDecoder.findCode(bit);
         }
 
-        byte code {acDecoder.getCode()};
+        byte acHuffmanCode {acDecoder.getCode()};
 
-        if (code == 0x00){
-            int remainingZeroes {64 - block.size()};
-            for (int k{}; k < remainingZeroes; ++k){
-                block.append(0x0);
+        int run {acHuffmanCode >> 4};
+        int category {acHuffmanCode & 0x0F};
+
+        if (acHuffmanCode == 0xF0){
+            // 16 continuous zeroes
+
+            for (int i {}; i < 16; ++i){
+                block.append(0);
             }
+            continue;
         }
-        else if (code == 0xF0){
-            for (int k{}; k < 16; ++k){
-                block.append(0x0);
+        else if (acHuffmanCode == 0x00){
+            // END OF BLOCK / EOB
+
+            while (block.size() < 64){
+                block.append(0);
             }
+            continue;
         }
-        else{
-            int run {code >> 4};
-            int size {code & 0x0F};
 
-            for (int k{}; k < run; ++k){
-                block.append(0x0);
-            }
-            block.append(size);
+        bool isNegative {reader.readBit() == 0};
+        int residue {reader.readBits(category - 1)};
 
-
+        int acCoefficient {(1 << (category-1)) + residue};
+        if (isNegative){
+            acCoefficient *= -1;
         }
+
+        for (int i {}; i < run; ++i){
+            block.append(0);
+        }
+        block.append(acCoefficient);
     }
     
     return block;
@@ -190,8 +239,7 @@ void JPEGParser::parseScan(){
         for (int c{1}; c <= nbColorComponents; ++c){
             int id {colorComponentSpecs[c].id};
             for (int i{}; i < colorComponentSpecs[c].horizontalSamplingRatio * colorComponentSpecs[c].verticalSamplingRatio; ++i){
-                auto block {getBlock(colorComponentSpecs[c].acEntropyCodingSelector, colorComponentSpecs[c].dcEntropyCodingSelector, 0)};
-                reader.skipToEndOfByte();
+                auto block {getBlock(id)};
                 mcus[id-1].push_back(block);
             }
 

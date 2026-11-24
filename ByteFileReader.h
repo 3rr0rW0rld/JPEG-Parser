@@ -10,6 +10,38 @@
 using byte = uint8_t;
 using byte_list = std::vector<byte>;
 
+struct BitArray {
+private:
+    byte_list bits {};
+
+public:
+    byte getBit(int index) const { return bits[index]; }
+    const byte_list& getBits() const {return bits;}
+
+    void append(byte b) {bits.push_back(b);}
+    int size() const {return bits.size();}
+
+    void print(){
+        for (byte b : bits){
+            std::print("{0:#x} ", b);
+        }
+        std::println();
+    }
+
+    operator int(){
+        int result {};
+        int shiftCount {0};
+
+        for (auto it {bits.rbegin()}; it != bits.rend(); ++it){
+            result |= (*it) << shiftCount;
+            shiftCount += 1;
+        }
+        
+        return result;
+
+    }
+};
+
 struct ByteArray {
 
 private:
@@ -43,6 +75,35 @@ public:
     }
 };
 
+
+inline std::array<std::array<byte, 8>, 8> formatZigZag(ByteArray bytes){
+    std::array<std::array<byte, 8>, 8> block {};
+
+    std::vector<int> order {
+        1,  2,  6,  7,  15, 16, 28, 29,
+        3,  5,  8,  14, 17, 27, 30, 43,
+        4,  9,  13, 18, 26, 31, 42, 44,
+        10, 12, 19, 25, 32, 41, 45, 54,
+        11, 20, 24, 33, 40, 46, 53, 55,
+        21, 23, 34, 39, 47, 52, 56, 61,
+        22, 35, 38, 48, 51, 57, 60, 62,
+        36, 37, 49, 50, 58, 59, 63, 64
+    };
+
+    for (int i {}; i < 64; ++i){
+        int blockIndex {order[i]-1};
+
+        int col {blockIndex % 8};
+        int lin {blockIndex / 8};
+
+        block[lin][col] = bytes.getByte(i);
+    }
+
+    return block;
+
+
+}
+
 class ByteFileReader{
 private:
     std::filesystem::path currentPath{};
@@ -65,10 +126,13 @@ public:
     bool hasEnded() const { return fileStream.eof(); }
     
     bool readBit();
-    ByteArray readBits(int count);
+    BitArray readBits(int count);
 
     byte readByte();
     ByteArray readBytes(int count);
 
     void skipToEndOfByte();
+
+    byte getCurrentByte() const {return currentByte;}
+    bool endOfByte() const {return bitIndex == 8;}
 };

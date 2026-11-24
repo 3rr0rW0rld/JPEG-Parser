@@ -80,8 +80,16 @@ HuffmanDecoder::HuffmanDecoder(const HuffmanTable& huffmanTable):
     rootNode->insertRight(new HuffmanNode{0xFF,0});
 
     HuffmanNode* leftMost {rootNode->left.get()};
-    
+
+
+    int stopLength {0};
     for (int i{}; i < 16; ++i){
+        if (huffmanTable.codes[i].size() != 0){
+            stopLength = i+1;
+        }
+    }
+    
+    for (int i{0}; i < stopLength; ++i){
         HuffmanNode* current {leftMost};
         //std::println("{}: {}", i+1, huffmanTable.codes[i].size());
         if (huffmanTable.codes[i].size() == 0){
@@ -98,6 +106,7 @@ HuffmanDecoder::HuffmanDecoder(const HuffmanTable& huffmanTable):
         else{
             for (int j{}; j < huffmanTable.codes[i].size(); ++j){
                 leftMost->value = huffmanTable.codes[i].getByte(j);
+                leftMost->nbOccurrences = i+1;
                 //std::println("{}", static_cast<int>(leftMost->value));
                 //rootNode->print();
                 leftMost = leftMost->rightLevelNode();

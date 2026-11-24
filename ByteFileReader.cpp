@@ -21,13 +21,14 @@ bool ByteFileReader::readBit(){
         char result{};
         fileStream.read(&result, 1);
         currentByte = static_cast<byte>(result);
+        //std::println("{0:#x}", currentByte);
     }
 
     return static_cast<bool>((currentByte >> (7-bitIndex++)) & 1);
 }
 
-ByteArray ByteFileReader::readBits(int count){
-    ByteArray result {};
+BitArray ByteFileReader::readBits(int count){
+    BitArray result {};
 
     for (int i{}; i < count; ++i){
         result.append(static_cast<byte>(readBit()));
@@ -40,6 +41,7 @@ byte ByteFileReader::readByte(){
     char result {};
     fileStream.read(&result, 1);
     currentByte = static_cast<byte>(result);
+    //std::println("{0:#x}", currentByte);
     bitIndex = 8;
 
     return currentByte;
