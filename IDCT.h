@@ -3,6 +3,8 @@
 #include "ByteFileReader.h"
 #include <cmath>
 
-int idct(ByteArray block, int x, int y);
+using MinimumCodedUnit = std::array<std::array<double, 8>, 8>;
 
-std::array<std::array<int, 8>, 8> idctBlock(ByteArray block);
+double idct(const std::vector<int>& block, int x, int y);
+
+MinimumCodedUnit idctBlock(const std::vector<int>& block);

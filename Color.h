@@ -1,17 +1,17 @@
 #pragma once
 
 struct RGBColor {
-    int r {};
-    int g {};
-    int b {};
+    double r {};
+    double g {};
+    double b {};
 };
 
 struct YCbCrColor {
-    int y {};
-    int cb {};
-    int cr {};
+    double y {};
+    double cb {};
+    double cr {};
 };
 
 
-YCbCrColor ycbcrToRgb(RGBColor rgb);
-RGBColor rgbToYcbcr(YCbCrColor ycbcr);
+RGBColor ycbcrToRgb(YCbCrColor rgb);
+YCbCrColor rgbToYcbcr(RGBColor ycbcr);

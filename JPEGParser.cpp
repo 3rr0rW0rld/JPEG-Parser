@@ -135,8 +135,8 @@ HuffmanDecoder& JPEGParser::getHuffmanDecoder(bool isAC, int id){
     return huffmanDecoders[0];
 }
 
-ByteArray JPEGParser::getBlock(int componentId){
-    ByteArray block {};
+std::vector<int> JPEGParser::getBlock(int componentId){
+    std::vector<int> block {};
 
     int dcId {getComponentSpec(componentId).dcEntropyCodingSelector};
     int acId {getComponentSpec(componentId).acEntropyCodingSelector};
@@ -155,7 +155,7 @@ ByteArray JPEGParser::getBlock(int componentId){
     if (category > 0){
         bool isNegative {reader.readBit() == 0};
         int residue {reader.readBits(category - 1)};
-        std::println("Negative: {}, Resiude: {}", isNegative, residue);
+        //std::println("Negative: {}, Residue: {}", isNegative, residue);
 
         dcCoefficient = (1 << (category-1)) + residue;
         if (isNegative){
@@ -165,11 +165,23 @@ ByteArray JPEGParser::getBlock(int componentId){
 
     dcCoefficient += previousDCCoefficients[componentId-1];
 
-    std::println("AC={} DC={}", acId, dcId);
+    //std::println("AC={} DC={}", acId, dcId);
+    std::println();
+
+    if (componentId == 1){
+        std::println("Y");
+    }
+    else if (componentId == 2){
+        std::println("Cb");
+    }
+    else if (componentId == 3){
+        std::println("Cr");
+    }
+
     std::println("DC: {}", dcCoefficient);
     std::println("Category: {}", category);
-    std::println();
-    block.append(dcCoefficient);
+    //std::println();
+    block.push_back(dcCoefficient);
     previousDCCoefficients[componentId-1] = dcCoefficient;
 
 
@@ -183,6 +195,11 @@ ByteArray JPEGParser::getBlock(int componentId){
             // Byte stuffing
             if (reader.endOfByte() && reader.getCurrentByte() == 0xFF){
                 reader.readByte();
+
+                if (reader.getCurrentByte() != 0x00) {
+                    // Found last block
+                    return std::vector<int>{};
+                }
             }
 
             bool bit {reader.readBit()};
@@ -201,7 +218,7 @@ ByteArray JPEGParser::getBlock(int componentId){
             // 16 continuous zeroes
 
             for (int i {}; i < 16; ++i){
-                block.append(0);
+                block.push_back(0);
             }
             continue;
         }
@@ -209,23 +226,25 @@ ByteArray JPEGParser::getBlock(int componentId){
             // END OF BLOCK / EOB
 
             while (block.size() < 64){
-                block.append(0);
+                block.push_back(0);
             }
             continue;
         }
+        else{
+            bool isNegative {reader.readBit() == 0};
+            int residue {reader.readBits(category - 1)};
 
-        bool isNegative {reader.readBit() == 0};
-        int residue {reader.readBits(category - 1)};
+            int acCoefficient {(1 << (category-1)) + residue};
+            if (isNegative){
+                acCoefficient *= -1;
+            }
 
-        int acCoefficient {(1 << (category-1)) + residue};
-        if (isNegative){
-            acCoefficient *= -1;
+            for (int i {}; i < run; ++i){
+                block.push_back(0);
+            }
+            block.push_back(acCoefficient);
         }
 
-        for (int i {}; i < run; ++i){
-            block.append(0);
-        }
-        block.append(acCoefficient);
     }
     
     return block;
@@ -236,9 +255,14 @@ void JPEGParser::parseScan(){
     
     while (!reader.hasEnded()){
 
+        std::println();
+        std::println("-----------------");
+        std::println("BLOCK");
         for (int c{1}; c <= nbColorComponents; ++c){
             int id {colorComponentSpecs[c].id};
-            for (int i{}; i < colorComponentSpecs[c].horizontalSamplingRatio * colorComponentSpecs[c].verticalSamplingRatio; ++i){
+            int nBlocks {colorComponentSpecs[c].horizontalSamplingRatio * colorComponentSpecs[c].verticalSamplingRatio};
+            std::print("NB BLOCKS: {}", nBlocks);
+            for (int i{}; i < nBlocks; ++i){
                 auto block {getBlock(id)};
                 mcus[id-1].push_back(block);
             }
@@ -246,10 +270,12 @@ void JPEGParser::parseScan(){
         }
     }
 
-    std::println("Y : {}", mcus[0].size());
-    std::println("Cb : {}", mcus[1].size());
-    std::println("Cr : {}", mcus[2].size());
-
+    for (int color_comp {1}; color_comp < 4; ++color_comp){
+        int nbBlock {colorComponentSpecs[color_comp].horizontalSamplingRatio * colorComponentSpecs[color_comp].verticalSamplingRatio};
+        for (int i{}; i < nbBlock; ++i){
+            mcus[color_comp-1].pop_back();
+        }
+    }
 }
 
 void JPEGParser::dequantize(){
@@ -258,12 +284,35 @@ void JPEGParser::dequantize(){
         const QuantizationTable& qtTable {getQuantizationTable(quantizationTableId)};
         
         for (int k {}; k < mcus[c-1].size(); ++k){
-            ByteArray dequantizedBlock {};
+            std::vector<int> dequantizedBlock {};
             for (int i{}; i < 64; ++i){
-                dequantizedBlock.append(qtTable.values.getByte(i) * mcus[c-1][k].getByte(i));
+                dequantizedBlock.push_back(qtTable.values.getByte(i) * mcus[c-1][k][i]);
             }
             dequantizedMcus[c-1].push_back(dequantizedBlock);
         }
 
     }
+}
+
+void JPEGParser::inverseDCT(){
+
+    for (int c{1}; c <= nbColorComponents; ++c){
+
+        //std::println("Color type {}", c);
+        for (int k {}; k < dequantizedMcus[c-1].size(); ++k){
+            MinimumCodedUnit block {idctBlock(dequantizedMcus[c-1][k])};
+
+            //std::println();
+            //std::println("IDCT MCU: ");
+            //for (int i {}; i < 7; ++i){
+                //for (int j {}; j < 7; ++j){
+                    //std::print("{}\t", static_cast<int>(block[i][j]));
+                //}
+                //std::println();
+            //}
+            idctMcus[c-1].push_back(block);
+        }
+
+    }
+
 }

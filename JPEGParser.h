@@ -2,9 +2,13 @@
 
 #include <unordered_map>
 #include <print>
+#include <algorithm>
 
 #include "ByteFileReader.h"
 #include "HuffmanDecoder.h"
+#include "IDCT.h"
+#include "Image.h"
+#include "Color.h"
 
 enum class MarkerType : uint8_t{
     SOI = 0xD8,
@@ -64,8 +68,9 @@ private:
 
     bool onScan {false};
 
-    std::array<std::vector<ByteArray>, 4> mcus {};
-    std::array<std::vector<ByteArray>, 4> dequantizedMcus {};
+    std::array<std::vector<std::vector<int>>, 4> mcus {};
+    std::array<std::vector<std::vector<int>>, 4> dequantizedMcus {};
+    std::array<std::vector<MinimumCodedUnit>, 4> idctMcus {};
 
 
     std::array<int, 4> previousDCCoefficients {0, 0, 0, 0};
@@ -83,6 +88,53 @@ public:
 
     void parseScan();
     void dequantize();
+    void inverseDCT();
+    
+    Image reconstructImage() {
+        Image result {width, height};
+        
+        std::vector<std::vector<YCbCrColor>> ycbcrPixels{};
+
+        for (int h{}; h < height; ++h){
+            ycbcrPixels.push_back(std::vector<YCbCrColor>{});
+            for (int w{}; w < width; ++w) {
+                (*(ycbcrPixels.end()-1)).push_back(YCbCrColor{});
+            }
+        }
+
+        int mcuGridWidth {width / 8};
+        int mcuGridHeight {height / 8};
+
+        for (int h{}; h < height; ++h){
+            for (int w{}; w < width; ++w) {
+                
+                //int yFrequency {colorComponentSpecs[1].horizontalSamplingRatio * colorComponentSpecs[1].verticalSamplingRatio};
+                //int cbFrequency {colorComponentSpecs[2].horizontalSamplingRatio * colorComponentSpecs[2].verticalSamplingRatio};
+                //int crFrequency {colorComponentSpecs[3].horizontalSamplingRatio * colorComponentSpecs[3].verticalSamplingRatio};
+
+                //int maxFreq {std::max_element(yFreq, cbFrequency, crFrequency)};
+
+                int ySr {colorComponentSpecs[1].horizontalSamplingRatio};
+                int cbSr {colorComponentSpecs[1].horizontalSamplingRatio};
+                int crSr {colorComponentSpecs[1].horizontalSamplingRatio};
+
+                //std::println("{}; {}", h, w);
+                ycbcrPixels[h][w].y = idctMcus[0][(w/(8*ySr)) + (h/(8*ySr)) * (mcuGridWidth/ySr)][h % 8][w%8];
+                ycbcrPixels[h][w].cb = idctMcus[1][(w/(8*cbSr)) + (h/(8*cbSr)) * (mcuGridWidth/cbSr)][h % 8][w%8];
+                ycbcrPixels[h][w].cr = idctMcus[2][(w/(8*crSr)) + (h/(8*crSr)) * (mcuGridWidth/crSr)][h % 8][w%8];
+                //ycbcrPixels[h][w].cb = idctMcus[1][(w / 16) + (h / 16) * (mcuGridWidth/2)][h%8][w%8];
+                //ycbcrPixels[h][w].cr = idctMcus[2][(w / 16) + (h / 16) * (mcuGridWidth/2)][h%8][w%8];
+            }
+        }
+
+        for (int h{}; h < height; ++h){
+            for (int w{}; w < width; ++w) {
+                result.setPixel(w, h, ycbcrToRgb(ycbcrPixels[h][w]));
+            }
+        }
+
+        return result;
+    }
 
     void skipSegment();
 
@@ -98,6 +150,6 @@ public:
 
     ByteFileReader& getReader() {return reader;}
 
-    ByteArray getBlock(int componentId);
+    std::vector<int> getBlock(int componentId);
 
 };

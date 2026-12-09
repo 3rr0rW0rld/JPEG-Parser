@@ -4,7 +4,8 @@
 #include "JPEGParser.h"
 
 int main(){
-    JPEGParser parser {"images/input/sample-red-64x64.jpg"};
+    JPEGParser parser {"images/input/sample-green-red-64x64-v2.jpg"};
+    //JPEGParser parser {"images/input/sample-multicolor-image.jpg"};
     
     while (!parser.isOnScan()){
         parser.parseSegment();
@@ -29,33 +30,22 @@ int main(){
     }
     std::println();
 
+    for (int i{}; i < 4; ++i){
+        auto& hDecoder {parser.getHuffmanDecoder(i)};
+        hDecoder.print();
+    }
+
 
 
     parser.parseScan();
 
-    //parser.dequantize();
+    std::println("Dequantization...");
+    parser.dequantize();
 
-    for (int i{}; i < 4; ++i){
-        const HuffmanTable& huffTable {parser.getHuffmanDecoder(i).getHuffmanTable()};
+    std::println("Inverse DCT...");
+    parser.inverseDCT();
 
-        std::println();
-        std::println("ID={} TYPE={}", huffTable.id, (huffTable.isAC ? "AC" : "DC"));
-        for (int i{}; i < 16; ++i){
-            std::print("{} : ", i+1);
-            for (int j{}; j < huffTable.codes[i].size(); ++j){
-                std::print("{0:#x} ", huffTable.codes[i].getByte(j));
-            }
-            std::println();
-        }
-    }
-
-    for (int i{}; i < 4; ++i){
-        HuffmanDecoder& huffDecoder {parser.getHuffmanDecoder(i)};
-        huffDecoder.print();
-        std::println();
-    }
-
-    std::println();
-
+    Image img {parser.reconstructImage()};
+    img.saveToPPM("output-7");
 
 }

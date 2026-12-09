@@ -16,6 +16,9 @@ PRIVATE
     ByteFileReader.cpp
     JPEGParser.cpp
     HuffmanDecoder.cpp
+    IDCT.cpp
+    Image.cpp
+    Color.cpp
 
 PUBLIC
     FILE_SET HEADERS
@@ -25,4 +28,6 @@ PUBLIC
         HuffmanDecoder.h
         utils.h
         IDCT.h
+        Image.h
+        Color.h
 )

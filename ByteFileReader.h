@@ -40,6 +40,20 @@ public:
         return result;
 
     }
+
+    operator unsigned int() {
+        unsigned int result {};
+        int shiftCount {0};
+
+        for (auto it {bits.rbegin()}; it != bits.rend(); ++it){
+            result |= (*it) << shiftCount;
+            shiftCount += 1;
+        }
+        
+        return result;
+
+
+    }
 };
 
 struct ByteArray {
@@ -76,8 +90,8 @@ public:
 };
 
 
-inline std::array<std::array<byte, 8>, 8> formatZigZag(ByteArray bytes){
-    std::array<std::array<byte, 8>, 8> block {};
+inline std::array<std::array<int, 8>, 8> formatZigZag(const std::vector<int>& bytes){
+    std::array<std::array<int, 8>, 8> block {};
 
     std::vector<int> order {
         1,  2,  6,  7,  15, 16, 28, 29,
@@ -91,12 +105,12 @@ inline std::array<std::array<byte, 8>, 8> formatZigZag(ByteArray bytes){
     };
 
     for (int i {}; i < 64; ++i){
-        int blockIndex {order[i]-1};
+        int blockIndex {static_cast<int>(std::find(order.begin(), order.end(), i+1) - order.begin())};
 
         int col {blockIndex % 8};
         int lin {blockIndex / 8};
 
-        block[lin][col] = bytes.getByte(i);
+        block[lin][col] = bytes[i];
     }
 
     return block;
