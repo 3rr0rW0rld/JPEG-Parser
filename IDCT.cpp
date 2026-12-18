@@ -10,8 +10,8 @@ double idct(const std::vector<int>& block, int x, int y){
         for (int v {}; v < 8; ++v){
             result += (
                 blockOrdering[u][v] *
-                ((u == 0) ? (1.0/sqrt(2.0)) : 1.0) *
-                ((v == 0) ? (1.0/sqrt(2.0)) : 1.0) *
+                ((u == 0) ? sqrt(1./2.) : 1.0) *
+                ((v == 0) ? sqrt(1./2.) : 1.0) *
                 cos((2.*x+1.) / (16.) * u * M_PI) *
                 cos((2.*y+1.) / (16.) * v * M_PI)
             );

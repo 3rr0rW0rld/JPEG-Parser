@@ -43,6 +43,15 @@ struct QuantizationTable {
 };
 
 
+inline int mod(int a, int b){
+
+    if (a > 0) {
+        return a % b;
+    }
+
+    return b + (a % b);
+}
+
 
 class JPEGParser {
 private:
@@ -114,16 +123,23 @@ public:
 
                 //int maxFreq {std::max_element(yFreq, cbFrequency, crFrequency)};
 
-                int ySr {colorComponentSpecs[1].horizontalSamplingRatio};
-                int cbSr {colorComponentSpecs[1].horizontalSamplingRatio};
-                int crSr {colorComponentSpecs[1].horizontalSamplingRatio};
+                //int ySr {colorComponentSpecs[1].horizontalSamplingRatio};
+                //int cbSr {colorComponentSpecs[2].horizontalSamplingRatio};
+                //int crSr {colorComponentSpecs[3].horizontalSamplingRatio};
+                int ySr {1};
+                int cbSr {1};
+                int crSr {1};
 
                 //std::println("{}; {}", h, w);
-                ycbcrPixels[h][w].y = idctMcus[0][(w/(8*ySr)) + (h/(8*ySr)) * (mcuGridWidth/ySr)][h % 8][w%8];
-                ycbcrPixels[h][w].cb = idctMcus[1][(w/(8*cbSr)) + (h/(8*cbSr)) * (mcuGridWidth/cbSr)][h % 8][w%8];
-                ycbcrPixels[h][w].cr = idctMcus[2][(w/(8*crSr)) + (h/(8*crSr)) * (mcuGridWidth/crSr)][h % 8][w%8];
+                int y = idctMcus[0][(w/(8*ySr)) + (h/(8*ySr)) * (mcuGridWidth/ySr)][(h / ySr) % 8][(w / ySr)%8];
+                int cb = idctMcus[1][(w/(8*cbSr)) + (h/(8*cbSr)) * (mcuGridWidth/cbSr)][(h / cbSr) % 8][(w / cbSr)%8];
+                int cr = idctMcus[2][(w/(8*crSr)) + (h/(8*crSr)) * (mcuGridWidth/crSr)][(h / crSr) % 8][(w / crSr)%8];
                 //ycbcrPixels[h][w].cb = idctMcus[1][(w / 16) + (h / 16) * (mcuGridWidth/2)][h%8][w%8];
                 //ycbcrPixels[h][w].cr = idctMcus[2][(w / 16) + (h / 16) * (mcuGridWidth/2)][h%8][w%8];
+
+                ycbcrPixels[h][w].y = y;
+                ycbcrPixels[h][w].cb = cb;
+                ycbcrPixels[h][w].cr = cr;
             }
         }
 

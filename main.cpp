@@ -4,8 +4,7 @@
 #include "JPEGParser.h"
 
 int main(){
-    JPEGParser parser {"images/input/sample-green-red-64x64-v2.jpg"};
-    //JPEGParser parser {"images/input/sample-multicolor-image.jpg"};
+    JPEGParser parser {"images/input/profile.jpg"};
     
     while (!parser.isOnScan()){
         parser.parseSegment();
@@ -25,7 +24,7 @@ int main(){
         std::println();
         std::println("ID={}", quantTable.id);
         for (int i{}; i < 64; ++i){
-            std::print("{0:#x} ", quantTable.values.getByte(i));
+            std::print("{} ", quantTable.values.getByte(i));
         }
     }
     std::println();
@@ -39,13 +38,10 @@ int main(){
 
     parser.parseScan();
 
-    std::println("Dequantization...");
-    parser.dequantize();
-
     std::println("Inverse DCT...");
     parser.inverseDCT();
 
     Image img {parser.reconstructImage()};
-    img.saveToPPM("output-7");
+    img.saveToPPM("output-profile");
 
 }
