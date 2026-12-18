@@ -3,8 +3,20 @@
 
 #include "JPEGParser.h"
 
-int main(){
-    JPEGParser parser {"images/input/profile.jpg"};
+int main(int argc, char* argv[]){
+
+    std::string image_path {"images/input/"};
+
+    std::string file_name {"profile"};
+    if (argc > 1) {
+        std::println("FIlename: {}", argv[1]);
+        file_name = argv[1];
+    }
+
+    image_path += file_name;
+    image_path += ".jpg";
+
+    JPEGParser parser {image_path};
     
     while (!parser.isOnScan()){
         parser.parseSegment();
@@ -42,6 +54,6 @@ int main(){
     parser.inverseDCT();
 
     Image img {parser.reconstructImage()};
-    img.saveToPPM("output-profile");
+    img.saveToPPM("output-" + file_name);
 
 }
