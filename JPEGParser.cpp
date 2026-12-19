@@ -180,9 +180,9 @@ std::vector<int> JPEGParser::getBlock(int componentId){
         //std::println("Cr");
     //}
 
-    std::println("DC: {}", dcCoefficient);
-    std::println("Category: {}", category);
-    std::println();
+    //std::println("DC: {}", dcCoefficient);
+    //std::println("Category: {}", category);
+    //std::println();
     block.push_back(dcCoefficient*static_cast<int>(getQuantizationTable(colorComponentSpecs[componentId].quantizationTableIndex).values.getByte(0)));
     previousDCCoefficients[componentId-1] = dcCoefficient;
 

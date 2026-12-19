@@ -31,20 +31,20 @@ int main(int argc, char* argv[]){
         std::println("id={} dc={} ac={} h={} v={} qtId={}", spec.id, spec.dcEntropyCodingSelector, spec.acEntropyCodingSelector, spec.horizontalSamplingRatio, spec.verticalSamplingRatio, spec.quantizationTableIndex);
     }
 
-    for (int i{}; i < 2; ++i){
-        const QuantizationTable& quantTable {parser.getQuantizationTable(i)};
-        std::println();
-        std::println("ID={}", quantTable.id);
-        for (int i{}; i < 64; ++i){
-            std::print("{} ", quantTable.values.getByte(i));
-        }
-    }
-    std::println();
+    //for (int i{}; i < 2; ++i){
+        //const QuantizationTable& quantTable {parser.getQuantizationTable(i)};
+        //std::println();
+        //std::println("ID={}", quantTable.id);
+        //for (int i{}; i < 64; ++i){
+            //std::print("{} ", quantTable.values.getByte(i));
+        //}
+    //}
+    //std::println();
 
-    for (int i{}; i < 4; ++i){
-        auto& hDecoder {parser.getHuffmanDecoder(i)};
-        hDecoder.print();
-    }
+    //for (int i{}; i < 4; ++i){
+        //auto& hDecoder {parser.getHuffmanDecoder(i)};
+        //hDecoder.print();
+    //}
 
 
 

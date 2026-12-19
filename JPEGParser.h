@@ -126,14 +126,30 @@ public:
                 //int ySr {colorComponentSpecs[1].horizontalSamplingRatio};
                 //int cbSr {colorComponentSpecs[2].horizontalSamplingRatio};
                 //int crSr {colorComponentSpecs[3].horizontalSamplingRatio};
-                int ySr {1};
-                int cbSr {1};
-                int crSr {1};
+
+                int hY {colorComponentSpecs[1].horizontalSamplingRatio};
+                int vY {colorComponentSpecs[1].verticalSamplingRatio};
 
                 //std::println("{}; {}", h, w);
-                int y = idctMcus[0][(w/(8*ySr)) + (h/(8*ySr)) * (mcuGridWidth/ySr)][(h / ySr) % 8][(w / ySr)%8];
-                int cb = idctMcus[1][(w/(8*cbSr)) + (h/(8*cbSr)) * (mcuGridWidth/cbSr)][(h / cbSr) % 8][(w / cbSr)%8];
-                int cr = idctMcus[2][(w/(8*crSr)) + (h/(8*crSr)) * (mcuGridWidth/crSr)][(h / crSr) % 8][(w / crSr)%8];
+
+                int index { (w/8) + (h/8) * (mcuGridWidth) };
+
+                int x_index { index % mcuGridWidth};
+                int y_index { index / mcuGridWidth };
+                
+                int x_block_index { x_index % hY };
+                int y_block_index { y_index % vY };
+
+                int block_nb { hY * vY };
+                int block_index { ((x_index / hY) + (y_index / vY) * (mcuGridWidth/ hY)) * block_nb + x_block_index + hY*y_block_index};
+                std::println("BLOCK INDEX: {}; RES={}; w={}; h={}", index, block_index, w, h);
+
+                int y = idctMcus[0][block_index][h % 8][w %8];
+
+
+                
+                int cb = idctMcus[1][(w/(8*hY)) + (h/(8*vY)) * (mcuGridWidth/hY)][(h / vY) % 8][(w / hY)%8];
+                int cr = idctMcus[2][(w/(8*hY)) + (h/(8*vY)) * (mcuGridWidth/hY)][(h / vY) % 8][(w / hY)%8];
                 //ycbcrPixels[h][w].cb = idctMcus[1][(w / 16) + (h / 16) * (mcuGridWidth/2)][h%8][w%8];
                 //ycbcrPixels[h][w].cr = idctMcus[2][(w / 16) + (h / 16) * (mcuGridWidth/2)][h%8][w%8];
 
@@ -148,6 +164,8 @@ public:
                 result.setPixel(w, h, ycbcrToRgb(ycbcrPixels[h][w]));
             }
         }
+        
+        std::println("W={}; H={}", width, height);
 
         return result;
     }
