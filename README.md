@@ -4,6 +4,7 @@ This JPEG Decoder is just a small project, a learning experience so I can unders
 For now this project can only decode baseline JPEG images (not progressive) and it is stupidly slow.
 
 TODO:
+- Refactoring
 - Make it faster
 - Support progressive type images
 - Make a preview image type application
