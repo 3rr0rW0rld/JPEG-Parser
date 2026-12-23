@@ -111,30 +111,17 @@ public:
             }
         }
 
-        int mcuGridWidth {width / 8};
-        int mcuGridHeight {height / 8};
+        int mcuGridWidth {static_cast<int>(ceil(width / 8.))};
 
         for (int h{}; h < height; ++h){
             for (int w{}; w < width; ++w) {
                 
-                //int yFrequency {colorComponentSpecs[1].horizontalSamplingRatio * colorComponentSpecs[1].verticalSamplingRatio};
-                //int cbFrequency {colorComponentSpecs[2].horizontalSamplingRatio * colorComponentSpecs[2].verticalSamplingRatio};
-                //int crFrequency {colorComponentSpecs[3].horizontalSamplingRatio * colorComponentSpecs[3].verticalSamplingRatio};
-
-                //int maxFreq {std::max_element(yFreq, cbFrequency, crFrequency)};
-
-                //int ySr {colorComponentSpecs[1].horizontalSamplingRatio};
-                //int cbSr {colorComponentSpecs[2].horizontalSamplingRatio};
-                //int crSr {colorComponentSpecs[3].horizontalSamplingRatio};
-
                 int hY {colorComponentSpecs[1].horizontalSamplingRatio};
                 int vY {colorComponentSpecs[1].verticalSamplingRatio};
 
-                //std::println("{}; {}", h, w);
-
                 int index { (w/8) + (h/8) * (mcuGridWidth) };
 
-                int x_index { index % mcuGridWidth};
+                int x_index { index % mcuGridWidth };
                 int y_index { index / mcuGridWidth };
                 
                 int x_block_index { x_index % hY };
@@ -142,16 +129,10 @@ public:
 
                 int block_nb { hY * vY };
                 int block_index { ((x_index / hY) + (y_index / vY) * (mcuGridWidth/ hY)) * block_nb + x_block_index + hY*y_block_index};
-                std::println("BLOCK INDEX: {}; RES={}; w={}; h={}", index, block_index, w, h);
 
                 int y = idctMcus[0][block_index][h % 8][w %8];
-
-
-                
                 int cb = idctMcus[1][(w/(8*hY)) + (h/(8*vY)) * (mcuGridWidth/hY)][(h / vY) % 8][(w / hY)%8];
                 int cr = idctMcus[2][(w/(8*hY)) + (h/(8*vY)) * (mcuGridWidth/hY)][(h / vY) % 8][(w / hY)%8];
-                //ycbcrPixels[h][w].cb = idctMcus[1][(w / 16) + (h / 16) * (mcuGridWidth/2)][h%8][w%8];
-                //ycbcrPixels[h][w].cr = idctMcus[2][(w / 16) + (h / 16) * (mcuGridWidth/2)][h%8][w%8];
 
                 ycbcrPixels[h][w].y = y;
                 ycbcrPixels[h][w].cb = cb;
